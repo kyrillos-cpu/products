@@ -871,7 +871,10 @@ async function saveProduct(){
       const js = await api('saveSettings',{settings:{categories:[...SETTINGS.categories,category], branches:SETTINGS.branches||[]}});
       SETTINGS = js.settings;
     }
-    const j = await api('save', {product});
+    // image/removeImage: للنسخة القديمة من كود Apps Script لحد ما يتحدث
+    const legacyImage = fImgs[0] && !fImgs[0].id ? {data:fImgs[0].data, mime:fImgs[0].mime, thumb:fImgs[0].thumb} : null;
+    product.removeImage = !fImgs.length && !!(editing && editing.imageId);
+    const j = await api('save', {product, image: legacyImage});
     if(newMainThumb && !j.product.thumb) j.product.thumb = newMainThumb;
     const i = PRODUCTS.findIndex(x=>x.id===j.product.id);
     if(i>=0) PRODUCTS[i]=j.product; else PRODUCTS.push(j.product);
