@@ -102,6 +102,18 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;font-wei
 .checks input{accent-color:var(--green)}
 .img-box{display:flex;gap:10px;align-items:center}
 .img-prev{width:96px;height:96px;border-radius:12px;background:var(--soft);object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--green2)}
+.img-slots{display:flex;gap:8px;flex-wrap:wrap}
+.slot{position:relative;width:92px;height:92px;border-radius:12px;overflow:hidden;background:var(--soft);flex-shrink:0}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .rm{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;cursor:pointer}
+.slot .mk{position:absolute;bottom:4px;right:4px;border:0;border-radius:8px;background:rgba(255,255,255,.92);color:var(--green);font-size:11px;font-weight:700;padding:2px 6px;cursor:pointer;font-family:inherit}
+.slot .main-b{position:absolute;bottom:0;left:0;right:0;background:rgba(31,95,63,.88);color:#fff;font-size:11px;text-align:center;font-weight:700;padding:1px 0}
+.slot.add{border:2px dashed var(--green2);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--green);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;gap:2px}
+.slot.add b{font-size:24px;line-height:1}
+.gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;scrollbar-width:none;border-radius:12px}
+.gallery::-webkit-scrollbar{display:none}
+.gallery>div{flex:0 0 100%;scroll-snap-align:center;border-radius:12px}
+.gal-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:4px}
 .btn{border:0;border-radius:11px;padding:11px 16px;font-weight:700;cursor:pointer}
 .btn.pri{background:var(--green);color:#fff}
 .btn.sec{background:var(--soft);color:var(--green)}
@@ -418,15 +430,9 @@ body,body *{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-s
   <div class="sheet">
     <h2><span id="formTitle">مركب جديد</span><button class="x" onclick="closeModal('formModal')">✕</button></h2>
 
-    <label>صورة المركب</label>
-    <div class="img-box">
-      <div id="imgPrev" class="img-prev">📷</div>
-      <div style="display:grid;gap:6px">
-        <button class="btn sec" type="button" onclick="document.getElementById('imgFile').click()">اختار / صوّر</button>
-        <button class="btn dan hidden" id="btnRemoveImg" type="button" onclick="removeImage()">مسح الصورة</button>
-      </div>
-      <input id="imgFile" type="file" accept="image/*" class="hidden" onchange="pickImage(this)">
-    </div>
+    <label>صور المركب <small style="font-weight:400">(لحد 3 صور — الأولى هي اللي بتظهر في اللستة والعروض)</small></label>
+    <div id="imgSlots" class="img-slots"></div>
+    <input id="imgFile" type="file" accept="image/*" multiple class="hidden" onchange="pickImage(this)">
 
     <label>اسم المركب *</label>
     <input id="fName" class="inp" placeholder="مثال: أكتارا 25%">
@@ -510,7 +516,7 @@ body,body *{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-s
 const API_URL = 'https://script.google.com/macros/s/AKfycbxlXkRGroUHjtBXplaxacVd-NTBwGy1yGI8jPg-SRzdeiS5WJKaC5bgHJ8nQnCCaBaK/exec';
 
 let PRODUCTS = [], SETTINGS = {categories:[], branches:[]}, QUOTES = [];
-let editing = null, pendingImage = null, removeImg = false, onlyMissing = false, currentCat = '', view = 'home';
+let editing = null, fImgs = [], onlyMissing = false, currentCat = '', view = 'home';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -723,6 +729,12 @@ function cardHTML(p){
 }
 
 /* ---------- Detail ---------- */
+function galleryHTML(p){
+  const ids = productImages(p);
+  if(!ids.length) return '';
+  const slides = ids.map((id,i)=>`<div style="background:center/contain no-repeat url('${i===0?(p.thumb||''):''}') var(--soft)">${imgTag({imageId:id, imageUrl:'x'}, 800, 'big-img', i>0)}</div>`).join('');
+  return `<div class="gallery">${slides}</div>${ids.length>1?`<div class="gal-hint">${ids.length} صور — اسحب يمين وشمال</div>`:''}`;
+}
 function openDetail(id){
   const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
   $('dTitle').textContent = p.name;
@@ -730,7 +742,7 @@ function openDetail(id){
   const row=(k,v)=>`<div class="drow"><span>${k}</span><span>${v}</span></div>`;
   const pr=(sell)=>{ const m=marginTxt(sell,p.purchasePrice).replace(/<[^>]+>/g,''); return money(sell)+(m?` <small style="color:var(--green2)">${m}</small>`:''); };
   $('dBody').innerHTML =
-    (p.imageUrl? `<div style="background:center/contain no-repeat url('${p.thumb||''}') var(--soft);border-radius:12px">${imgTag(p, 800, 'big-img', false)}</div>` :'') +
+    galleryHTML(p) +
     row('التصنيف', esc(p.category||'—')) +
     row('المادة الفعالة', esc(p.activeIngredient||'—')) +
     row('الشركة', esc(p.company||'—')) +
@@ -751,7 +763,7 @@ function openDetail(id){
 
 /* ---------- Form ---------- */
 function openForm(p){
-  editing = p || null; pendingImage=null; removeImg=false;
+  editing = p || null;
   $('formTitle').textContent = p ? 'تعديل مركب' : 'مركب جديد';
   $('fName').value = p?.name||'';
   const cats = [...allCats(), ...(p?.category && !allCats().includes(p.category) ? [p.category] : [])];
@@ -765,17 +777,26 @@ function openForm(p){
   $('fWhole').value = p?.wholesalePrice ?? '';
   $('fRetail').value = p?.retailPrice ?? '';
   $('fNotes').value = p?.notes||'';
-  setPreview(p?.thumb || (p?.imageUrl ? imgSrc(p,300) : ''));
+  fImgs = productImages(p).map((id,i)=>({ id, src: (i===0 && p.thumb) ? p.thumb : imgSrc({imageId:id},300) }));
+  renderSlots();
   $('btnDelete').classList.toggle('hidden', !p);
   marginPreview();
   $('formModal').classList.remove('hidden');
 }
 
-function setPreview(src){
-  $('imgPrev').outerHTML = src ? `<img id="imgPrev" class="img-prev" src="${esc(src)}">` : `<div id="imgPrev" class="img-prev">📷</div>`;
-  $('btnRemoveImg').classList.toggle('hidden', !src);
+function productImages(p){
+  if(!p) return [];
+  const a = Array.isArray(p.images) && p.images.length ? p.images : (p.imageId ? [p.imageId] : []);
+  return a.map(String).slice(0,3);
 }
-
+function renderSlots(){
+  let h = fImgs.map((im,i)=>`<div class="slot"><img src="${esc(im.src)}" alt="">
+      <button class="rm" type="button" onclick="removeImage(${i})">✕</button>
+      ${i===0 ? '<span class="main-b">الرئيسية</span>' : `<button class="mk" type="button" onclick="makeMain(${i})">★ رئيسية</button>`}</div>`).join('');
+  if(fImgs.length<3) h += `<button class="slot add" type="button" onclick="document.getElementById('imgFile').click()"><b>＋</b>${fImgs.length?'صورة تانية':'إضافة صورة'}</button>`;
+  $('imgSlots').innerHTML = h;
+}
+function makeMain(i){ const [x]=fImgs.splice(i,1); fImgs.unshift(x); renderSlots(); }
 function marginPreview(){
   const b=num($('fBuy').value===''?null:$('fBuy').value), w=num($('fWhole').value===''?null:$('fWhole').value), r=num($('fRetail').value===''?null:$('fRetail').value);
   const part=(label,s)=> (b && s!==null) ? `${label}: ${s-b>=0?'+':''}${money(s-b)} (${Math.round((s-b)/b*100)}%)` : '';
@@ -783,10 +804,17 @@ function marginPreview(){
 }
 
 async function pickImage(input){
-  const file = input.files && input.files[0]; input.value='';
-  if(!file) return;
-  if(file.type && !file.type.startsWith('image/')) return toast('الملف ده مش صورة');
+  const files = [...(input.files||[])]; input.value='';
+  if(!files.length) return;
+  const room = 3 - fImgs.length;
+  if(room<=0) return toast('أقصى حاجة 3 صور — امسح صورة الأول');
+  if(files.length>room) toast(`هاخد أول ${room} ${room===1?'صورة':'صور'} بس (الحد 3)`);
   loading(true);
+  try{ for(const file of files.slice(0,room)) await addImageFile(file); }
+  finally{ loading(false); }
+}
+async function addImageFile(file){
+  if(file.type && !file.type.startsWith('image/')) return toast('الملف ده مش صورة');
   try{
     const src = await decodeImage(file);           // بيقرا الصورة من غير ما يحمّل الذاكرة
     const W = src.width, H = src.height;
@@ -798,12 +826,12 @@ async function pickImage(input){
     };
     const data = draw(900,0.78), thumb = draw(140,0.6);
     if(src.close) src.close();
-    pendingImage={data, mime:'image/jpeg', thumb}; removeImg=false;
-    setPreview(data);
+    fImgs.push({ data, mime:'image/jpeg', thumb, src:data });
+    renderSlots();
     toast('الصورة جاهزة — دوس حفظ');
   }catch(e){
     toast('مقدرتش أقرا الصورة دي — جرّب صورة تانية أو صوّرها بالكاميرا');
-  }finally{ loading(false); }
+  }
 }
 async function decodeImage(file){
   if(window.createImageBitmap){
@@ -817,7 +845,7 @@ async function decodeImage(file){
     return img;
   } finally { setTimeout(()=>URL.revokeObjectURL(url), 5000); }
 }
-function removeImage(){ pendingImage=null; removeImg=true; setPreview(''); }
+function removeImage(i){ fImgs.splice(i,1); renderSlots(); }
 
 async function saveProduct(){
   const name=$('fName').value.trim();
@@ -828,21 +856,23 @@ async function saveProduct(){
     if(!category) return toast('اكتب اسم التصنيف الجديد');
   }
   const product = {
-    id: editing?.id || '',
+    id: editing?.id || ('P'+Date.now()+Math.floor(Math.random()*1000)),
     name, category, unit:$('fUnit').value,
     activeIngredient:$('fAI').value, company:$('fCompany').value,
     purchasePrice:$('fBuy').value, wholesalePrice:$('fWhole').value, retailPrice:$('fRetail').value,
     branches: editing?.branches || [],
-    notes:$('fNotes').value, removeImage: removeImg
+    notes:$('fNotes').value,
+    imagesPlan: fImgs.map(x=> x.id ? {id:x.id} : {data:x.data, mime:x.mime, thumb:x.thumb})
   };
+  const newMainThumb = fImgs[0] && !fImgs[0].id ? fImgs[0].thumb : '';
   $('btnSave').disabled=true; loading(true);
   try{
     if(category && !SETTINGS.categories.includes(category)){
       const js = await api('saveSettings',{settings:{categories:[...SETTINGS.categories,category], branches:SETTINGS.branches||[]}});
       SETTINGS = js.settings;
     }
-    const j = await api('save', {product, image: pendingImage});
-    if(pendingImage && !j.product.thumb) j.product.thumb = pendingImage.thumb;
+    const j = await api('save', {product});
+    if(newMainThumb && !j.product.thumb) j.product.thumb = newMainThumb;
     const i = PRODUCTS.findIndex(x=>x.id===j.product.id);
     if(i>=0) PRODUCTS[i]=j.product; else PRODUCTS.push(j.product);
     closeModal('formModal'); fillFilters(); render(); toast('اتحفظ ✅');
