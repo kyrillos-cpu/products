@@ -9,7 +9,10 @@ const ROWS_FIRST = 11, ROWS_OTHER = 13;   // عدد الصفوف في كل صف�
 /* ---------- تنقل ---------- */
 function syncSections(){
   const inQuotes = view==='quotes', inEdit = view==='quote';
-  const prod = !inQuotes && !inEdit;
+  const inCos = view==='companies', inCo = view==='company';
+  const prod = !inQuotes && !inEdit && !inCos && !inCo;
+  $('companiesView').classList.toggle('hidden', !inCos);
+  $('companyPage').classList.toggle('hidden', !inCo);
   document.querySelector('.tools').classList.toggle('hidden', !prod);
   $('list').classList.toggle('hidden', !prod);
   document.querySelector('.fab').classList.toggle('hidden', !prod);
@@ -154,7 +157,7 @@ function nextQuoteNumber(){
   let max=0; QUOTES.forEach(x=>{ const n=parseInt(String(x.number).replace(/\D/g,''),10); if(n>max) max=n; });
   return 'Q-'+String(max+1).padStart(4,'0');
 }
-function cacheQuotes(){ store.set('pc_cache', JSON.stringify({PRODUCTS, SETTINGS, QUOTES})); }
+function cacheQuotes(){ store.set('pc_cache', JSON.stringify({PRODUCTS, SETTINGS, QUOTES, COMPANIES})); }
 function setSyncState(txt){ const el=$('qeSync'); if(el) el.textContent=txt; }
 const pendingQ = {};
 async function pushQuote(q, attempt=1){

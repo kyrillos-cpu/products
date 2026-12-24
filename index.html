@@ -132,6 +132,29 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;font-wei
 
 /* ===== عروض الأسعار ===== */
 .qv{padding:10px 12px 100px;display:grid;gap:10px;max-width:720px;margin:0 auto}
+.co-contact{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.co-contact:first-of-type{border-top:0}
+.co-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.co-who b{font-size:15px}.co-who small{color:var(--muted);font-size:12px}
+.co-who span{color:var(--green);font-weight:700;font-size:14px;text-align:right}
+.co-btn{border-radius:10px;padding:8px 12px;font-weight:700;text-decoration:none;font-size:14px;white-space:nowrap}
+.co-btn.call{background:var(--soft);color:var(--green)}
+.co-btn.wa{background:#25d366;color:#fff}
+.co-file{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-top:6px;text-decoration:none;color:var(--text);background:#fff}
+.co-file.new{border-style:dashed;border-color:var(--green2)}
+.co-fic{font-size:22px}
+.co-fname{flex:1;min-width:0;font-weight:700;font-size:14px;word-break:break-word}
+.co-fname small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.co-open{background:var(--green);color:#fff;border-radius:9px;padding:6px 12px;font-weight:700;font-size:13px}
+.co-crow{display:flex;gap:6px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.co-crow:first-child{border-top:0}
+.co-cfields{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.co-cfields input:last-child{grid-column:1/-1}
+.co-x{border:1px solid var(--line);background:#fff;color:var(--red);border-radius:8px;width:32px;height:32px;cursor:pointer;flex-shrink:0}
+.cat-tile.comp{background:linear-gradient(135deg,#2d7d55,#1f5f3f);color:#fff}
+.cat-tile.comp .cat-ic{background:rgba(255,255,255,.2)}
+.cat-tile.comp .cat-n{background:rgba(255,255,255,.25);color:#fff}
+.cat-tile.comp .cat-arrow{color:#fff}
 .qsync{font-size:12px;color:var(--muted);white-space:nowrap}
 .qsub{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
 .qcard{background:#fff;border-radius:var(--radius);padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -403,6 +426,41 @@ body,body *{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-s
       <button class="btn dan hidden" id="qeDelete" onclick="askDeleteQuote()">حذف</button>
     </div>
   </section>
+
+<!-- ===== The companies ===== -->
+<div id="companiesView" class="qv hidden">
+  <div class="catbar"><button class="home-btn" onclick="goHome()">🏠 الرئيسية</button><b>The companies</b><span id="coCount" class="qsync"></span></div>
+  <input id="cq" class="search" type="search" placeholder="🔍 ابحث باسم الشركة أو الشخص أو الرقم" oninput="renderCompanies()">
+  <div id="companyList"></div>
+</div>
+<div id="companyPage" class="qv hidden">
+  <div class="catbar"><button class="home-btn" onclick="backToCompanies()">‹ الشركات</button><b id="coTitle"></b></div>
+  <div id="coViewBox"></div>
+  <div id="coEditBox" class="hidden">
+    <div class="qcard">
+      <label>اسم الشركة *</label>
+      <input id="coName" class="inp" placeholder="اسم الشركة" oninput="coField()">
+    </div>
+    <div class="qcard">
+      <div class="qhead"><b>👤 أرقام التواصل</b><button class="btn sec" type="button" onclick="coAddC()">＋ شخص تاني</button></div>
+      <div id="coContacts"></div>
+    </div>
+    <div class="qcard">
+      <div class="qhead"><b>📄 ملفات PDF</b><button class="btn sec" type="button" onclick="$('coFileIn').click()">＋ إضافة ملف</button></div>
+      <div id="coFiles"></div>
+      <input id="coFileIn" type="file" accept="application/pdf,.pdf" multiple class="hidden" onchange="coPickFiles(this)">
+    </div>
+    <div class="qcard">
+      <label>ملاحظات</label>
+      <textarea id="coNotes" class="inp" rows="3" placeholder="مثال: بيورّد مبيدات فطرية — الدفع آجل 30 يوم" oninput="coField()"></textarea>
+    </div>
+    <div class="actions qactions">
+      <button class="btn pri" onclick="saveCompany()">💾 حفظ</button>
+      <button class="btn sec" onclick="CO.id ? (coDirty ? askConfirm('تلغي التعديلات؟','أيوه الغي',()=>{coDirty=false;openCompany(CO.id)}) : showCompany(false)) : backToCompanies()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 </div>
 
 <div id="pickerModal" class="overlay hidden" onclick="if(event.target===this)closeModal('pickerModal')">
@@ -510,12 +568,13 @@ body,body *{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-s
 <div id="loader" class="loader hidden"><div class="spin"></div></div>
 <div id="toast" class="toast hidden"></div>
 
-<script src="quotes.js?v=2"></script>
+<script src="quotes.js?v=3"></script>
+<script src="companies.js?v=1"></script>
 <script>
 /* ======= حط هنا رابط الـ Web App بتاع Apps Script ======= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxlXkRGroUHjtBXplaxacVd-NTBwGy1yGI8jPg-SRzdeiS5WJKaC5bgHJ8nQnCCaBaK/exec';
 
-let PRODUCTS = [], SETTINGS = {categories:[], branches:[]}, QUOTES = [];
+let PRODUCTS = [], SETTINGS = {categories:[], branches:[]}, QUOTES = [], COMPANIES = [];
 let editing = null, fImgs = [], onlyMissing = false, currentCat = '', view = 'home';
 
 const $ = id => document.getElementById(id);
@@ -553,10 +612,11 @@ async function loadAll(silentThrow){
   if(!silentThrow) loading(true);
   try{
     const j = await api('list');
-    PRODUCTS = j.products; SETTINGS = j.settings; QUOTES = j.quotes || [];
-    store.set('pc_cache', JSON.stringify({PRODUCTS, SETTINGS, QUOTES}));
+    PRODUCTS = j.products; SETTINGS = j.settings; QUOTES = j.quotes || []; if(Array.isArray(j.companies)) COMPANIES = j.companies;
+    store.set('pc_cache', JSON.stringify({PRODUCTS, SETTINGS, QUOTES, COMPANIES}));
     fillFilters(); render();
     if(view==='quotes') renderQuotes();
+    if(view==='companies') renderCompanies();
   }catch(e){ if(silentThrow) throw e; toast(e.message); }
   finally{ if(!silentThrow) loading(false); }
 }
@@ -628,6 +688,8 @@ window.addEventListener('popstate',()=>{
   const open = ['confirmModal','quotePreview','pickerModal','catModal','formModal','settingsModal','detailModal'].find(id=>!$(id).classList.contains('hidden'));
   if(open){ closeModal(open); armBack(); return; }
   if(view==='quote'){ armBack(); backToQuotes(); return; }
+  if(view==='company'){ armBack(); backToCompanies(); return; }
+  if(view==='companies'){ goHome(true); armBack(); return; }
   if(view==='quotes'){ goHome(true); armBack(); return; }
   if(view==='cat'){ goHome(true); armBack(); return; }
   if($('appView').classList.contains('hidden')) return;      // صفحة الدخول
@@ -640,6 +702,7 @@ function homeHTML(){
   const tile=(key,icon,label,n,cls='')=>`<button class="cat-tile ${cls}" onclick='setCat(${JSON.stringify(key).replace(/'/g,"&#39;")})'><span class="cat-ic">${icon}</span><span class="cat-name">${esc(label)}</span><span class="cat-n">${n}</span><span class="cat-arrow">‹</span></button>`;
   let h = '<div class="cat-list">';
   h += `<button class="cat-tile quote" onclick="openQuotes()"><span class="cat-ic">📄</span><span class="cat-name">عروض الأسعار</span><span class="cat-n">${QUOTES.length}</span><span class="cat-arrow">‹</span></button>`;
+  h += `<button class="cat-tile comp" onclick="openCompanies()"><span class="cat-ic">🏢</span><span class="cat-name">The companies</span><span class="cat-n">${COMPANIES.length}</span><span class="cat-arrow">‹</span></button>`;
   h += tile('', '🧪', 'كل المركبات', PRODUCTS.length, 'all');
   h += cats.map(c=>tile(c, catIcon(c), c, cnt(c))).join('');
   const none = PRODUCTS.filter(p=>!p.category).length;
@@ -670,7 +733,7 @@ function catChanged(){
 function toggleMissing(){ onlyMissing=!onlyMissing; $('chipMissing').classList.toggle('on',onlyMissing); render(); }
 
 function render(){
-  if(view==='quotes'||view==='quote') return;
+  if(['quotes','quote','companies','company'].includes(view)) return;
   syncSections();
   const isHome = view==='home';
   document.querySelector('.tools').classList.toggle('home', isHome);
@@ -928,7 +991,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
   $('newCatName').addEventListener('keydown',e=>{ if(e.key==='Enter') addCategory(); });
   if(!store.get('pc_code')){ $('loginView').classList.remove('hidden'); return; }
   const cache = store.get('pc_cache');
-  if(cache){ try{ const c=JSON.parse(cache); PRODUCTS=c.PRODUCTS; SETTINGS=c.SETTINGS; QUOTES=c.QUOTES||[]; }catch(e){} }
+  if(cache){ try{ const c=JSON.parse(cache); PRODUCTS=c.PRODUCTS; SETTINGS=c.SETTINGS; QUOTES=c.QUOTES||[]; COMPANIES=c.COMPANIES||[]; }catch(e){} }
   showApp(); fillFilters(); render(); loadAll();
 })();
 </script>
