@@ -1,6 +1,6 @@
 {
-  "name": "المركبات والأسمدة",
-  "short_name": "المركبات",
+  "name": "Agri Products",
+  "short_name": "Agri Products",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
